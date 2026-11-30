@@ -501,10 +501,18 @@ def _fake_pm(world: World, kind: str, succeed: bool) -> Path:
     return log
 
 
+STANDARD_BREW = [Path("/opt/homebrew/bin/brew"), Path("/usr/local/bin/brew")]
+
+
 @pytest.mark.parametrize("kind", KINDS)
 def test_missing_gh_without_package_manager_stops_with_official_links(world: World, kind: str) -> None:
+    # The runner deliberately also finds Homebrew at its standard install paths (not only via
+    # PATH). Where a real Homebrew exists there (e.g. GitHub macOS runners) "no package
+    # manager" cannot be simulated; answering E would perform a real install.
+    if kind == "sh" and not IS_WINDOWS and any(p.exists() for p in STANDARD_BREW):
+        pytest.skip("real Homebrew present at a standard path on this machine")
     world.gh_available = False
-    res = world.run(kind, "PROD", ["E"])
+    res = world.run(kind, "PROD", ["H"])
     assert res.status == "BLOCKED", res.output
     assert "https://cli.github.com/" in res.output
     assert_no_external_write(world, res)
