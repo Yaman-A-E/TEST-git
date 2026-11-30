@@ -1,0 +1,42 @@
+# Yalniz TEST reposundaki "mac-dogrulama" branch'i icin. Urun reposuna (PROD) EKLENMEZ.
+# Gercek macOS uzerinde (sistem /bin/bash 3.2, BSD araclari, ditto ile zip cikarma)
+# teslim scriptlerinin tum senaryolarini calistirir. GitHub'a hicbir sey yazmaz:
+# testler yerel "bare" repolar ve sahte gh ile calisir.
+name: mac-teslim-dogrulama
+
+on:
+  push:
+    branches: [mac-dogrulama]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ortam bilgisi
+        run: |
+          sw_vers
+          /bin/bash --version | head -n 1
+          git --version
+
+      - name: Paketi Finder ile ayni yontemle (ditto) zip'ten cikar
+        run: |
+          rm -rf paketler/WP-01/GitPulse_WP-01
+          ditto -x -k paketler/WP-01/GitPulse_WP-01.zip paketler/WP-01/
+          ls -l paketler/WP-01/GitPulse_WP-01/*.command paketler/WP-01/GitPulse_WP-01/runners/
+
+      - name: pytest kur
+        run: python -m pip install pytest==9.2.0
+
+      - name: Teslim testleri (gercek macOS bash 3.2)
+        run: python -m pytest operator/release/tests -p no:cacheprovider -v
